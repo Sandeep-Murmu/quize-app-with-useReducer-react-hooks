@@ -1,15 +1,16 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
+import insertAnswer from "./utilities/insertAnswer";
 
-const url = "https://opentdb.com/api.php?amount=10&category=30";
-const SECONDS_PER_QUESTION = 1;
+const url = "http://localhost:3001/questions";
+// const url = "https://openb.com/api.php?amount=10&category=30";
+const SECONDS_PER_QUESTION = 30;
 
 const initialState = {
   status: "loading",
   questionItemList: [],
   questionIndex: 0,
   currentQuestion: null,
-  correctAnswer: null,
-  incorrectAnswer: null,
+  options: null,
   totalQuestion: null,
   timeRemaining: null,
   score: 0,
@@ -22,21 +23,34 @@ function Reducer(state, action) {
       return {
         ...state,
         status: "ready",
-        questionItemLIst: action.payload,
+        questionItemList: action.payload,
       };
 
     case "dataFailed":
       return {
         ...state,
-        status: "errro",
+        status: "error",
+        errorMessage: action.payload,
       };
 
     case "start":
+      console.log(state);
       return {
         ...state,
         status: "active",
-        timeRemaining: state.questionItemLIst.length * SECONDS_PER_QUESTION,
+        timeRemaining: state.questionItemList.length * SECONDS_PER_QUESTION,
+        totalQuestion: state.questionItemList.length,
         currentQuestion: state.questionItemList[state.questionIndex],
+        options: insertAnswer(
+          state.questionItemList[state.questionIndex].correct_answer,
+          state.questionItemList[state.questionIndex].incorrect_answers
+        ),
+      };
+
+    case "setOptions":
+      return {
+        ...state,
+        options: action.payload,
       };
 
     case "answerGiven":
@@ -57,38 +71,80 @@ function Reducer(state, action) {
     case "finish":
       return {
         ...state,
+        status: "complete",
         highScore:
           state.highScore < state.score ? state.score : state.highScore,
+      };
+
+    case "error":
+      return {
+        ...state,
+        status: "error",
       };
   }
 }
 
 function App() {
-  const [questionList, setQuestionList] = useState([]);
-
-  const [initialState, dispatch] = useReducer(Reducer, initialState);
+  const [
+    {
+      status,
+      currentQuestion,
+      options,
+      timeRemaining,
+      totalQuestion,
+      score,
+      highScore,
+    },
+    dispatch,
+  ] = useReducer(Reducer, initialState);
 
   useEffect(function () {
     const fetchQuestion = async function () {
       try {
         const res = await fetch(url);
+
+        if (!res.ok) throw new Error("unable to fetch");
+
         const data = await res.json();
-        console.log(data.results);
-        setQuestionList(data.results);
+        dispatch({ type: "dataReceived", payload: data });
       } catch (err) {
-        console.error(err);
+        console.error(err.message);
+        dispatch({ type: "dataFailed", payload: err.message });
       }
     };
 
     fetchQuestion();
   }, []);
 
+
   return (
     <>
       <h1>Quize</h1>
-      {questionList.map((questionItem) => (
-        <h2>{questionItem.question}</h2>
-      ))}
+      {/* if error display error message */}
+      {status === "error" && <h2>something went wrong</h2>}
+
+      {/* if ready display start button to star the quize */}
+      {status === "ready" && (
+        <button
+          onClick={() => {
+            dispatch({ type: "start" });
+          }}
+        >
+          Start
+        </button>
+      )}
+
+      {status === "active" && (
+        <div>
+          <h2>{currentQuestion.question}</h2>
+          
+          <ul>
+            {options.map((option) => (
+              <li key={option}>{option}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   );
 }

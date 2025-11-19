@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import insertAnswer from "./utilities/insertAnswer";
+import QuestionItem from "./components/questionItem";
 
 const url = "http://localhost:3001/questions";
 // const url = "https://openb.com/api.php?amount=10&category=30";
@@ -7,13 +8,13 @@ const SECONDS_PER_QUESTION = 30;
 
 const initialState = {
   status: "loading",
-  questionItemList: [],
-  questionIndex: 0,
+  questions: [],
+  index: null,
   currentQuestion: null,
   options: null,
   totalQuestion: null,
   timeRemaining: null,
-  score: 0,
+  score: null,
   highScore: 0,
 };
 
@@ -23,7 +24,7 @@ function Reducer(state, action) {
       return {
         ...state,
         status: "ready",
-        questionItemList: action.payload,
+        questions: action.payload,
       };
 
     case "dataFailed":
@@ -34,69 +35,40 @@ function Reducer(state, action) {
       };
 
     case "start":
-      console.log(state);
       return {
         ...state,
         status: "active",
-        timeRemaining: state.questionItemList.length * SECONDS_PER_QUESTION,
-        totalQuestion: state.questionItemList.length,
-        currentQuestion: state.questionItemList[state.questionIndex],
-        options: insertAnswer(
-          state.questionItemList[state.questionIndex].correct_answer,
-          state.questionItemList[state.questionIndex].incorrect_answers
-        ),
-      };
-
-    case "setOptions":
-      return {
-        ...state,
-        options: action.payload,
+        timeRemaining: state.questions.length * SECONDS_PER_QUESTION,
+        totalQuestion: state.totalQuestion || state.questions.length,
+        index: 0,
+        score: 0,
       };
 
     case "answerGiven":
       return {
         ...state,
         score:
-          state.currentQuestion.correct_answer === action.payload
-            ? state.score + 4
+          state.questions[state.index].correct_answer === action.payload
+            ? state.score + 10
             : state.score,
-      };
-
-    case "nextQuestion":
-      return {
-        ...state,
-        currentQuestion: state.questionItemList[state.questionIndex + 1],
+        index: state.index + 1,
       };
 
     case "finish":
       return {
         ...state,
-        status: "complete",
+        status: "finished",
         highScore:
-          state.highScore < state.score ? state.score : state.highScore,
-      };
-
-    case "error":
-      return {
-        ...state,
-        status: "error",
+          state.score > state.highScore ? state.score : state.highScore,
       };
   }
 }
 
 function App() {
-  const [
-    {
-      status,
-      currentQuestion,
-      options,
-      timeRemaining,
-      totalQuestion,
-      score,
-      highScore,
-    },
-    dispatch,
-  ] = useReducer(Reducer, initialState);
+  const [{ status, questions, index, highScore }, dispatch] = useReducer(
+    Reducer,
+    initialState
+  );
 
   useEffect(function () {
     const fetchQuestion = async function () {
@@ -116,7 +88,6 @@ function App() {
     fetchQuestion();
   }, []);
 
-
   return (
     <>
       <h1>Quize</h1>
@@ -133,18 +104,30 @@ function App() {
           Start
         </button>
       )}
-
+      {/* display question and options */}
       {status === "active" && (
+        <QuestionItem
+          questionItem={questions[index]}
+          lastQuestion={index === questions.length - 1}
+          dispatch={dispatch}
+        />
+      )}
+
+      {/* display finished screen */}
+      {status === "finished" && (
         <div>
-          <h2>{currentQuestion.question}</h2>
-          
-          <ul>
-            {options.map((option) => (
-              <li key={option}>{option}</li>
-            ))}
-          </ul>
+          <h2>Quize finished</h2>
+          <button
+            onClick={() => {
+              dispatch({ type: "start" });
+            }}
+          >
+            Start Again
+          </button>
         </div>
       )}
+
+      <p>The highscore is: {highScore}</p>
     </>
   );
 }

@@ -1,7 +1,6 @@
 import insertAnswer from "../utilities/insertAnswer";
 
 function QuestionItem({ questionItem, lastQuestion, dispatch }) {
-  console.log(lastQuestion);
   const question = questionItem.question;
   const options = insertAnswer(
     questionItem.correct_answer,

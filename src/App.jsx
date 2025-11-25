@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useRef } from "react";
 import insertAnswer from "./utilities/insertAnswer";
 import QuestionItem from "./components/questionItem";
+import Timer from "./components/timer";
+import Test from "./components/test";
 
 const url = "http://localhost:3001/questions";
 // const url = "https://openb.com/api.php?amount=10&category=30";
@@ -106,11 +108,14 @@ function App() {
       )}
       {/* display question and options */}
       {status === "active" && (
-        <QuestionItem
-          questionItem={questions[index]}
-          lastQuestion={index === questions.length - 1}
-          dispatch={dispatch}
-        />
+        <>
+          <Timer seconds={20} dispatch={dispatch} />
+          <QuestionItem
+            questionItem={questions[index]}
+            lastQuestion={index === questions.length - 1}
+            dispatch={dispatch}
+          />
+        </>
       )}
 
       {/* display finished screen */}
@@ -128,6 +133,9 @@ function App() {
       )}
 
       <p>The highscore is: {highScore}</p>
+
+      <br></br>
+
     </>
   );
 }

@@ -1,8 +1,9 @@
-import { useEffect, useReducer, useRef } from "react";
-import insertAnswer from "./utilities/insertAnswer";
+import { useEffect, useReducer } from "react";
 import QuestionItem from "./components/questionItem";
 import Timer from "./components/timer";
-import Test from "./components/test";
+import Error from "./components/error";
+import Finish from "./components/finish";
+import Button from "./components/button";
 
 const url = "http://localhost:3001/questions";
 // const url = "https://openb.com/api.php?amount=10&category=30";
@@ -94,18 +95,10 @@ function App() {
     <>
       <h1>Quize</h1>
       {/* if error display error message */}
-      {status === "error" && <h2>something went wrong</h2>}
+      {status === "error" && <Error message={"Something went wrong"} />}
 
       {/* if ready display start button to star the quize */}
-      {status === "ready" && (
-        <button
-          onClick={() => {
-            dispatch({ type: "start" });
-          }}
-        >
-          Start
-        </button>
-      )}
+      {status === "ready" && <Button event={dispatch} content={"Start"} />}
       {/* display question and options */}
       {status === "active" && (
         <>
@@ -120,22 +113,8 @@ function App() {
 
       {/* display finished screen */}
       {status === "finished" && (
-        <div>
-          <h2>Quize finished</h2>
-          <button
-            onClick={() => {
-              dispatch({ type: "start" });
-            }}
-          >
-            Start Again
-          </button>
-        </div>
+        <Finish dispatch={dispatch} highScore={highScore} />
       )}
-
-      <p>The highscore is: {highScore}</p>
-
-      <br></br>
-
     </>
   );
 }
